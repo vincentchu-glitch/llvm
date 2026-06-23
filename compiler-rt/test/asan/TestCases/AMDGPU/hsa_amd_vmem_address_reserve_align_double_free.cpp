@@ -3,8 +3,7 @@
 // RUN: not %run %t 2>&1 | FileCheck %s
 //
 // Regression test for the AddressSanitizer hsa_amd_vmem_address_reserve_align /
-// hsa_amd_vmem_address_free interceptors: freeing the same reserved range twice
-// is diagnosed.
+// hsa_amd_vmem_address_free interceptors: Using the same freed reserved range twice is diagnosed as double-free.
 //
 // REQUIRES: sanitizer-amdgpu, linux, stable-runtime, rocm
 // UNSUPPORTED: android
@@ -27,7 +26,7 @@ int main() {
   void *mem = nullptr;
 
   // NOTE: To use `hipMallocManaged` way of reserving memory,
-  // use either `HSA_AMD_VMEM_ADDRESS_NO_REGISTER` in flags.
+  // use `HSA_AMD_VMEM_ADDRESS_NO_REGISTER` in `flags`.
   if (hsa_amd_vmem_address_reserve_align(
           &mem, kSize, /*address=*/0,
           /*alignment=*/4096,

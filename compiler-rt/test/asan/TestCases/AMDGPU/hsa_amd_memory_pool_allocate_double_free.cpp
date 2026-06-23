@@ -4,7 +4,7 @@
 //
 // Regression test for the AddressSanitizer hsa_amd_memory_pool_allocate /
 // hsa_amd_memory_pool_free interceptors: freeing the same pool allocation
-// twice is diagnosed (same family of checks as double-free on malloc).
+// twice is diagnosed as double-free.
 //
 // REQUIRES: sanitizer-amdgpu, linux, stable-runtime, rocm
 // UNSUPPORTED: android
