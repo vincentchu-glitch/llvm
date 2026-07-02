@@ -721,7 +721,7 @@ tryAdjustICmpImmAndPred(Register LHS, Register RHS, CmpInst::Predicate P,
 
   auto NumberOfInstrToLoadImm = [=](uint64_t Imm) {
     SmallVector<AArch64_IMM::ImmInsnModel> Insn;
-    AArch64_IMM::expandMOVImm(Imm, 32, Insn);
+    AArch64_IMM::expandMOVImm(Imm, Ty.getSizeInBits(), Insn);
     return Insn.size();
   };
 
