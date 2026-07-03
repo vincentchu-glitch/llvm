@@ -343,6 +343,21 @@ define void @test_cross_function_inner_pool_callee() {
   ret void
 }
 
+; Mismatched pop clears the pool stack and prevents outer pools from being optimized
+define void @test_mismatched_pools_outer(ptr %p) {
+; CHECK-LABEL: define void @test_mismatched_pools_outer(
+; CHECK-SAME: ptr [[P:%.*]]) {
+; CHECK-NEXT:    [[INNER_POOL:%.*]] = call ptr @llvm.objc.autoreleasePoolPush() #[[ATTR0]]
+; CHECK-NEXT:    call void @llvm.objc.autoreleasePoolPop(ptr [[P]]) #[[ATTR0]]
+; CHECK-NEXT:    ret void
+;
+  %outer_pool = call ptr @llvm.objc.autoreleasePoolPush()
+  %inner_pool = call ptr @llvm.objc.autoreleasePoolPush()
+  call void @llvm.objc.autoreleasePoolPop(ptr %p)
+  call void @llvm.objc.autoreleasePoolPop(ptr %outer_pool)
+  ret void
+}
+
 ;.
 ; CHECK: [[META0]] = !{}
 ;.
