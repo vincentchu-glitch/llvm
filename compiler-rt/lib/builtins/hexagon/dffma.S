@@ -483,10 +483,8 @@ __hexagon_fmadf5:
 	{
 		p0 = !cmp.eq(BL,#1)
 		p0 = !cmp.eq(BH,#2)
-	}
-	{
-		p0 = dfcmp.eq(ATMP,ATMP)
 		if (p0.new) CTMP = ATMP
+		p0 = dfcmp.eq(ATMP,ATMP)
 	}
 	{
 		A = insert(CTMP,#63,#0)
