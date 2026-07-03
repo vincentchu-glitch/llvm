@@ -20079,7 +20079,7 @@ static bool TryEvaluateBuiltinNaN(const ASTContext &Context,
   if (!S)
     return false;
 
-  if (!S->isOrdinary() && !S->isUTF8())
+  if (!S->isOrdinary())
     return false;
 
   const llvm::fltSemantics &Sem = Context.getFloatTypeSemantics(ResultTy);
