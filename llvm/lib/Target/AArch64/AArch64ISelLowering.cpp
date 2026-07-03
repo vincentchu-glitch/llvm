@@ -27299,7 +27299,7 @@ static SDValue performInterleavedMaskedStoreCombine(
     return SDValue();
 
   unsigned NumParts = ValueInterleaveOps.size();
-  if (NumParts != 2 && NumParts != 4)
+  if (NumParts != 2 && NumParts != 3 && NumParts != 4)
     return SDValue();
 
   // At the moment we're unlikely to see a fixed-width vector interleave as
@@ -27316,8 +27316,18 @@ static SDValue performInterleavedMaskedStoreCombine(
   if (!NarrowMask)
     return SDValue();
 
-  const Intrinsic::ID IID =
-      NumParts == 2 ? Intrinsic::aarch64_sve_st2 : Intrinsic::aarch64_sve_st4;
+  Intrinsic::ID IID;
+  switch (NumParts) {
+    case 2:
+      IID = Intrinsic::aarch64_sve_st2;
+      break;
+    case 3:
+      IID = Intrinsic::aarch64_sve_st3;
+      break;
+    case 4:
+      IID = Intrinsic::aarch64_sve_st4;
+      break;
+  }
   SmallVector<SDValue, 8> NewStOps;
   NewStOps.append({MST->getChain(), DAG.getConstant(IID, DL, MVT::i32)});
   NewStOps.append(ValueInterleaveOps);
@@ -30205,7 +30215,7 @@ static SDValue performVectorDeinterleaveCombine(
     return SDValue();
 
   unsigned NumParts = N->getNumOperands();
-  if (NumParts != 2 && NumParts != 4)
+  if (NumParts != 2 && NumParts != 3 && NumParts != 4)
     return SDValue();
 
   EVT SubVecTy = N->getValueType(0);
@@ -30251,19 +30261,37 @@ static SDValue performVectorDeinterleaveCombine(
   if (!NarrowMask)
     return SDValue();
 
-  const Intrinsic::ID IID = NumParts == 2 ? Intrinsic::aarch64_sve_ld2_sret
-                                          : Intrinsic::aarch64_sve_ld4_sret;
+  Intrinsic::ID IID;
+  switch(NumParts) {
+    case 2:
+      IID = Intrinsic::aarch64_sve_ld2_sret;
+      break;
+    case 3:
+      IID = Intrinsic::aarch64_sve_ld3_sret;
+      break;
+    case 4:
+      IID = Intrinsic::aarch64_sve_ld4_sret;
+      break;
+  }
   SDValue NewLdOps[] = {MaskedLoad->getChain(),
                         DAG.getConstant(IID, DL, MVT::i32), NarrowMask,
                         MaskedLoad->getBasePtr()};
   SDValue Res;
-  if (NumParts == 2)
-    Res = DAG.getNode(ISD::INTRINSIC_W_CHAIN, DL,
-                      {SubVecTy, SubVecTy, MVT::Other}, NewLdOps);
-  else
-    Res = DAG.getNode(ISD::INTRINSIC_W_CHAIN, DL,
-                      {SubVecTy, SubVecTy, SubVecTy, SubVecTy, MVT::Other},
-                      NewLdOps);
+  switch (NumParts) {
+    case 2:
+      Res = DAG.getNode(ISD::INTRINSIC_W_CHAIN, DL,
+                    {SubVecTy, SubVecTy, MVT::Other}, NewLdOps);
+      break;
+    case 3:
+      Res = DAG.getNode(ISD::INTRINSIC_W_CHAIN, DL,
+                    {SubVecTy, SubVecTy, SubVecTy, MVT::Other}, NewLdOps);
+      break;
+    case 4:
+      Res = DAG.getNode(ISD::INTRINSIC_W_CHAIN, DL,
+                    {SubVecTy, SubVecTy, SubVecTy, SubVecTy, MVT::Other},
+                    NewLdOps);
+      break;
+  }
 
   // We can now generate a structured load!
   SmallVector<SDValue, 4> ResOps(NumParts);
