@@ -15,9 +15,8 @@
 define i32 @load_band(ptr %p) optsize {
 ; CHECK-LABEL: load_band:
 ; CHECK:       # %bb.0:
-; CHECK-NEXT:    lui a1, 8192
-; CHECK-NEXT:    add a0, a0, a1
-; CHECK-NEXT:    lw a0, 568(a0)
+; CHECK-NEXT:    addi a0, a0, 2047
+; CHECK-NEXT:    qc.e.lw a0, 33552953(a0)
 ; CHECK-NEXT:    ret
   %g = getelementptr inbounds nuw i8, ptr %p, i32 33555000
   %v = load i32, ptr %g, align 4
@@ -28,9 +27,8 @@ define i32 @load_band(ptr %p) optsize {
 define void @store_band(ptr %p, i32 %v) optsize {
 ; CHECK-LABEL: store_band:
 ; CHECK:       # %bb.0:
-; CHECK-NEXT:    lui a2, 8192
-; CHECK-NEXT:    add a0, a0, a2
-; CHECK-NEXT:    sw a1, 568(a0)
+; CHECK-NEXT:    addi a0, a0, 2047
+; CHECK-NEXT:    qc.e.sw a1, 33552953(a0)
 ; CHECK-NEXT:    ret
   %g = getelementptr inbounds nuw i8, ptr %p, i32 33555000
   store i32 %v, ptr %g, align 4
@@ -41,10 +39,9 @@ define void @store_band(ptr %p, i32 %v) optsize {
 define i32 @load_band_reuse(ptr %p) optsize {
 ; CHECK-LABEL: load_band_reuse:
 ; CHECK:       # %bb.0:
-; CHECK-NEXT:    lui a1, 8192
-; CHECK-NEXT:    add a1, a1, a0
-; CHECK-NEXT:    lw a1, 568(a1)
+; CHECK-NEXT:    addi a1, a0, 2047
 ; CHECK-NEXT:    lw a0, 100(a0)
+; CHECK-NEXT:    qc.e.lw a1, 33552953(a1)
 ; CHECK-NEXT:    add a0, a0, a1
 ; CHECK-NEXT:    ret
   %g0 = getelementptr inbounds nuw i8, ptr %p, i32 33555000
