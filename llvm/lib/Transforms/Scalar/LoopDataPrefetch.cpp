@@ -40,6 +40,11 @@ static cl::opt<bool>
 PrefetchWrites("loop-prefetch-writes", cl::Hidden, cl::init(false),
                cl::desc("Prefetch write addresses"));
 
+static cl::opt<bool>
+PrefetchTgtMemIntrinsics("loop-prefetch-tgt-mem-intrinsics", cl::Hidden,
+    cl::init(false),
+    cl::desc("Prefetch addresses from target-specific memory intrinsics"));
+
 static cl::opt<unsigned>
     PrefetchDistance("prefetch-distance",
                      cl::desc("Number of instructions to prefetch ahead"),
@@ -100,6 +105,12 @@ private:
     if (PrefetchWrites.getNumOccurrences() > 0)
       return PrefetchWrites;
     return TTI->enableWritePrefetching();
+  }
+
+  bool doPrefetchTgtMemIntrinsics() {
+    if (PrefetchTgtMemIntrinsics.getNumOccurrences() > 0)
+      return PrefetchTgtMemIntrinsics;
+    return TTI->enableTgtMemIntrinsicPrefetching();
   }
 
   AssumptionCache *AC;
@@ -334,6 +345,19 @@ bool LoopDataPrefetch::runOnLoop(Loop *L) {
         if (!doPrefetchWrites()) continue;
         MemI = SMemI;
         PtrValue = SMemI->getPointerOperand();
+      } else if (IntrinsicInst *IntrI = dyn_cast<IntrinsicInst>(&I)) {
+        if (!doPrefetchTgtMemIntrinsics())
+          continue;
+        MemIntrinsicInfo IntrInfo;
+        bool IsTgtMemIntrinsic = TTI->getTgtMemIntrinsic(IntrI, IntrInfo);
+        if (!IsTgtMemIntrinsic)
+          continue;
+        if (!IntrInfo.isUnordered())
+          continue;
+        if (IntrInfo.WriteMem && !doPrefetchWrites())
+          continue;
+        MemI = IntrI;
+        PtrValue = IntrInfo.PtrVal;
       } else continue;
 
       unsigned PtrAddrSpace = PtrValue->getType()->getPointerAddressSpace();
