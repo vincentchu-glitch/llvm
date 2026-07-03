@@ -2004,8 +2004,8 @@ bool ASTReader::ReadSLocEntry(int ID) {
       FileCharacter = (SrcMgr::CharacteristicKind)Record[2];
     // Note: If conversion was originally necessary, OverriddenBuffer should be
     // true and the associated handling will trigger.
-    FileID FID = SourceMgr.createFileID(*File, IncludeLoc, FileCharacter, 
-					/*InputEncodingName=*/{}, ID,
+    FileID FID = SourceMgr.createFileID(*File, IncludeLoc, FileCharacter,
+                                        /*InputEncodingName=*/{}, ID,
                                         BaseOffset + Record[0]);
     SrcMgr::FileInfo &FileInfo = SourceMgr.getSLocEntry(FID).getFile();
     FileInfo.NumCreatedFIDs = Record[5];

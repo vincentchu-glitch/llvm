@@ -1473,12 +1473,13 @@ bool ModuleMap::parseModuleMapFile(FileEntryRef File, bool IsSystem,
     if (LocalFID.isInvalid()) {
       auto FileCharacter =
           IsSystem ? SrcMgr::C_System_ModuleMap : SrcMgr::C_User_ModuleMap;
-      // Module map files are textual "source files". Use input charset converter
-      // if available, and file tag converters are handled by SourceManager's cache.
-      // Get input encoding from LangOptions for charset conversion
+      // Module map files are textual "source files". Use input charset
+      // converter if available, and file tag converters are handled by
+      // SourceManager's cache. Get input encoding from LangOptions for charset
+      // conversion
       llvm::StringRef InputEncodingName = LangOpts.InputEncoding;
       LocalFID = SourceMgr.createFileID(File, ExternModuleLoc, FileCharacter,
-					InputEncodingName);
+                                        InputEncodingName);
     }
     ID = LocalFID;
   }

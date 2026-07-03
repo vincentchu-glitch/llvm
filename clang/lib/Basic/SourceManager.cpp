@@ -10,13 +10,13 @@
 //
 //===----------------------------------------------------------------------===//
 
-#include "clang/Config/config.h"
 #include "clang/Basic/SourceManager.h"
 #include "clang/Basic/Diagnostic.h"
 #include "clang/Basic/FileManager.h"
 #include "clang/Basic/LLVM.h"
 #include "clang/Basic/SourceLocation.h"
 #include "clang/Basic/SourceManagerInternals.h"
+#include "clang/Config/config.h"
 #include "llvm/ADT/DenseMap.h"
 #include "llvm/ADT/MapVector.h"
 #include "llvm/ADT/STLExtras.h"
@@ -32,8 +32,8 @@
 #include "llvm/Support/ErrorHandling.h"
 #include "llvm/Support/MemoryBuffer.h"
 #include "llvm/Support/Path.h"
-#include "llvm/Support/raw_ostream.h"
 #include "llvm/Support/SmallVectorMemoryBuffer.h"
+#include "llvm/Support/raw_ostream.h"
 #include <algorithm>
 #include <cassert>
 #include <cstddef>
@@ -140,14 +140,14 @@ ContentCache::getBufferOrNone(DiagnosticsEngine &Diag, FileManager &FM,
 
   // If a converter is set, open the file in binary mode to get raw bytes
   // and avoid platform-specific auto-conversion (e.g., EBCDIC->ASCII on z/OS,
-  // CRLF->LF on Windows). The explicit converter will handle all transformations.
+  // CRLF->LF on Windows). The explicit converter will handle all
+  // transformations.
   bool NeedsExplicitConversion = FileIDConverterInfo.getPointer() != nullptr;
   bool IsText = !NeedsExplicitConversion;
 
   auto BufferOrError = FM.getBufferForFile(*ContentsEntry, IsFileVolatile,
                                            /*RequiresNullTerminator=*/true,
-                                           /*MaybeLimit=*/std::nullopt,
-                                           IsText);
+                                           /*MaybeLimit=*/std::nullopt, IsText);
 
 >>>>>>> de18010595aa (Use converters for tagged files)
   // If we were unable to open the file, then we are in an inconsistent
@@ -202,14 +202,15 @@ ContentCache::getBufferOrNone(DiagnosticsEngine &Diag, FileManager &FM,
       //
       // TODO: Consider adjusting the message to omit the recovery description
       // if the warning has been upgraded to an error.
-      const char *FallbackEncoding = CLANG_DEFAULT_INPUT_ENCODING_IBM1047 ? "IBM-1047" : "UTF-8";
+      const char *FallbackEncoding =
+          CLANG_DEFAULT_INPUT_ENCODING_IBM1047 ? "IBM-1047" : "UTF-8";
       Diag.Report(Loc, diag::warn_encoding_conversion_failed)
           << ContentsEntry->getName() << EC.message() << FallbackEncoding;
     } else {
       // TODO: Reclaim memory if the buffer size exceeds the content.
       auto NewBuf = std::make_unique<llvm::SmallVectorMemoryBuffer>(
           std::move(UTF8Buf), Buffer->getBufferIdentifier());
-      Buffer = std::move(NewBuf);  
+      Buffer = std::move(NewBuf);
     }
   }
 
@@ -512,9 +513,10 @@ SourceManager::getOrCreateConverter(llvm::StringRef SourceEncoding) {
     return nullptr;
 
   // Create a cache key using canonical encoding name
-  llvm::StringRef CacheKey = SourceKnown
-      ? llvm::TextEncodingConverter::getKnownEncodingName(*SourceKnown)
-      : SourceEncoding;
+  llvm::StringRef CacheKey =
+      SourceKnown
+          ? llvm::TextEncodingConverter::getKnownEncodingName(*SourceKnown)
+          : SourceEncoding;
 
   // Check if converter already exists in cache
   auto It = ConverterCache.find(CacheKey);
@@ -529,9 +531,9 @@ SourceManager::getOrCreateConverter(llvm::StringRef SourceEncoding) {
     return NewConverter.getError();
 
   // Store the converter in the cache
-  auto Inserted = ConverterCache.insert(
-      std::make_pair(CacheKey, std::make_unique<llvm::TextEncodingConverter>(
-                                   std::move(*NewConverter))));
+  auto Inserted = ConverterCache.insert(std::make_pair(
+      CacheKey,
+      std::make_unique<llvm::TextEncodingConverter>(std::move(*NewConverter))));
 
   return Inserted.first->second.get();
 }
@@ -645,7 +647,7 @@ FileID SourceManager::getNextFileID(FileID FID) const {
 FileID SourceManager::createFileID(FileEntryRef SourceFile,
                                    SourceLocation IncludePos,
                                    SrcMgr::CharacteristicKind FileCharacter,
- 				   llvm::StringRef InputEncodingName,
+                                   llvm::StringRef InputEncodingName,
                                    int LoadedID,
                                    SourceLocation::UIntTy LoadedOffset) {
   SrcMgr::ContentCache &IR = getOrCreateContentCache(SourceFile,
@@ -673,7 +675,8 @@ FileID SourceManager::createFileID(FileEntryRef SourceFile,
     if (!Converter) {
       Diag.Report(SourceLocation(), diag::err_cannot_open_file)
           << SourceFile.getName()
-          << (llvm::Twine("cannot create converter from encoding '") + *Ccsid + "'");
+          << (llvm::Twine("cannot create converter from encoding '") + *Ccsid +
+              "'");
       return FileID();
     }
     IR.setFileTagged(true);
@@ -682,18 +685,19 @@ FileID SourceManager::createFileID(FileEntryRef SourceFile,
     // Get the converter from the cache using the input encoding name.
     Converter = getOrCreateConverter(InputEncodingName);
     if (!Converter) {
-      llvm::report_fatal_error(
-          "Cannot create converter for file '" + SourceFile.getName() + "': " +
-          Converter.getError().message());
+      llvm::report_fatal_error("Cannot create converter for file '" +
+                               SourceFile.getName() +
+                               "': " + Converter.getError().message());
     }
   }
 
-  #ifndef NDEBUG
+#ifndef NDEBUG
   // Either the content cache has never been used for a FileID (and, if we are
   // being asked to use a converter, there should be no valid buffer set up for
   // it) or the conversion (or lack thereof) should be the same as that used
   // previously.
-  llvm::TextEncodingConverter *CacheConverter = IR.FileIDConverterInfo.getPointer();
+  llvm::TextEncodingConverter *CacheConverter =
+      IR.FileIDConverterInfo.getPointer();
   bool CacheUsedByFileID = IR.isUsedByFileID();
   llvm::TextEncodingConverter *ConverterPtr = Converter ? *Converter : nullptr;
   if (CacheUsedByFileID)
@@ -746,11 +750,11 @@ FileID SourceManager::createFileID(const llvm::MemoryBufferRef &Buffer,
 FileID
 SourceManager::getOrCreateFileID(FileEntryRef SourceFile,
                                  SrcMgr::CharacteristicKind FileCharacter,
-				 llvm::StringRef InputEncodingName) {
+                                 llvm::StringRef InputEncodingName) {
   FileID ID = translateFile(SourceFile);
   return ID.isValid() ? ID
-                      : createFileID(SourceFile, SourceLocation(), FileCharacter,
-				     InputEncodingName);
+                      : createFileID(SourceFile, SourceLocation(),
+                                     FileCharacter, InputEncodingName);
 }
 
 /// createFileID - Create a new FileID for the specified ContentCache and
@@ -2507,7 +2511,7 @@ SourceManagerForFile::SourceManagerForFile(StringRef FileName,
   FileEntryRef FE = llvm::cantFail(FileMgr->getFileRef(FileName));
   FileID ID =
       SourceMgr->createFileID(FE, SourceLocation(), clang::SrcMgr::C_User,
-			      /*InputEncodingName=*/{});
+                              /*InputEncodingName=*/{});
   assert(ID.isValid());
   SourceMgr->setMainFileID(ID);
 }

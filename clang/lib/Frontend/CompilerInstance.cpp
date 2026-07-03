@@ -913,17 +913,16 @@ CompilerInstance::createOutputFileImpl(StringRef OutputPath, bool Binary,
 
 bool CompilerInstance::InitializeSourceManager(const FrontendInputFile &Input){
   StringRef InputEncodingName =
-      hasPreprocessor() ? llvm::StringRef(getLangOpts().InputEncoding) : llvm::StringRef();
-  return InitializeSourceManager(Input, InputEncodingName, getDiagnostics(), 
-				 getFileManager(), getSourceManager());
+      hasPreprocessor() ? llvm::StringRef(getLangOpts().InputEncoding)
+                        : llvm::StringRef();
+  return InitializeSourceManager(Input, InputEncodingName, getDiagnostics(),
+                                 getFileManager(), getSourceManager());
 }
 
 // static
-bool CompilerInstance::InitializeSourceManager(const FrontendInputFile &Input,
-					       llvm::StringRef InputEncodingName,
-                                               DiagnosticsEngine &Diags,
-                                               FileManager &FileMgr,
-                                               SourceManager &SourceMgr) {
+bool CompilerInstance::InitializeSourceManager(
+    const FrontendInputFile &Input, llvm::StringRef InputEncodingName,
+    DiagnosticsEngine &Diags, FileManager &FileMgr, SourceManager &SourceMgr) {
   SrcMgr::CharacteristicKind Kind =
       Input.getKind().getFormat() == InputKind::ModuleMap
           ? Input.isSystem() ? SrcMgr::C_System_ModuleMap
@@ -952,9 +951,8 @@ bool CompilerInstance::InitializeSourceManager(const FrontendInputFile &Input,
     return false;
   }
 
-  SourceMgr.setMainFileID(
-      SourceMgr.createFileID(*FileOrErr, SourceLocation(), Kind,
-			     InputEncodingName));
+  SourceMgr.setMainFileID(SourceMgr.createFileID(*FileOrErr, SourceLocation(),
+                                                 Kind, InputEncodingName));
 
   assert(SourceMgr.getMainFileID().isValid() &&
          "Couldn't establish MainFileID!");

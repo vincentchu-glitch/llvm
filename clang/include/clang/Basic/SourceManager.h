@@ -285,9 +285,7 @@ public:
   /// Bit 0: Used by FileID flag
   /// Bit 1: File tagged flag
 
-  bool isUsedByFileID() const {
-    return FileIDConverterInfo.getInt() & 0x1;
-  }
+  bool isUsedByFileID() const { return FileIDConverterInfo.getInt() & 0x1; }
 
   void setUsedByFileID(bool Used) {
     unsigned Flags = FileIDConverterInfo.getInt();
@@ -298,9 +296,7 @@ public:
     FileIDConverterInfo.setInt(Flags);
   }
 
-  bool isFileTagged() const {
-    return FileIDConverterInfo.getInt() & 0x2;
-  }
+  bool isFileTagged() const { return FileIDConverterInfo.getInt() & 0x2; }
 
   void setFileTagged(bool Tagged) {
     unsigned Flags = FileIDConverterInfo.getInt();
@@ -976,8 +972,7 @@ public:
   /// being \#included from the specified IncludePosition.
   FileID createFileID(FileEntryRef SourceFile, SourceLocation IncludePos,
                       SrcMgr::CharacteristicKind FileCharacter,
-		      llvm::StringRef InputEncodingName = {},
-                      int LoadedID = 0,
+                      llvm::StringRef InputEncodingName = {}, int LoadedID = 0,
                       SourceLocation::UIntTy LoadedOffset = 0);
 
   /// Create a new FileID that represents the specified memory buffer.
@@ -1002,7 +997,7 @@ public:
   /// new FileID for the \p SourceFile.
   FileID getOrCreateFileID(FileEntryRef SourceFile,
                            SrcMgr::CharacteristicKind FileCharacter,
-			   llvm::StringRef InputEncodingName = {});
+                           llvm::StringRef InputEncodingName = {});
 
   /// Creates an expansion SLocEntry for the substitution of an argument into a
   /// function-like macro's body. Returns the start of the expansion.
