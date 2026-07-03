@@ -987,4 +987,9 @@ std::string GetReductionFortranId(const parser::CharBlock &mangledName) {
   return suffix.str();
 }
 
+bool IsMangledDefinedOperatorReductionName(const parser::CharBlock &name) {
+  llvm::StringRef ref{name.begin(), name.size()};
+  return ref.starts_with("op.") && ref.ends_with(".");
+}
+
 } // namespace Fortran::semantics
