@@ -922,8 +922,8 @@ computeMemberData(raw_ostream &StringTable, raw_ostream &SymNames,
   for (uint32_t Index = 0, MemberIndex = 0; Index < Ret.size(); ++Index) {
     MemberData &D = Ret[Index];
     const NewArchiveMember *M = &NewMembers[MemberIndex];
-    // Native members (resulting from stripping a hybrid object section) are
-    // followed by an extracted hybrid object member, using the same
+    // Native COFF members (resulting from stripping a hybrid object section)
+    // are followed by an extracted hybrid object member, using the same
     // NewArchiveMember.
     if (!D.NativeBuf.get())
       ++MemberIndex;

@@ -1,5 +1,5 @@
-# Test splitting a hybrid ARM64X object file with a .obj.arm64ec section that is not the
-# last section, thereby requiring more fixups.
+## Test splitting a hybrid ARM64X object file with a .obj.arm64ec section that is not the
+## last section, thereby requiring more fixups.
 
 # RUN: yaml2obj %s -o %t.o
 # RUN: rm -f %t.lib
