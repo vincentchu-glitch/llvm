@@ -657,8 +657,8 @@ static mlir::Value emitCommonNeonBuiltinExpr(
   // FIXME
   // getTargetHooks().getABIInfo().allowBFloatArgsAndRet();
 
-  cir::VectorType vTy = getNeonType(&cgf, neonType, hasLegalHalfType, false,
-                                    allowBFloatArgsAndRet);
+  cir::VectorType vTy = getNeonType(&cgf, neonType, hasLegalHalfType,
+                                    /*v1Ty=*/false, allowBFloatArgsAndRet);
   cir::VectorType ty = vTy;
   if (!ty)
     return nullptr;
@@ -2876,7 +2876,15 @@ CIRGenFunction::emitAArch64BuiltinExpr(unsigned builtinID, const CallExpr *expr,
   case NEON::BI__builtin_neon_vmaxnmh_f16:
   case NEON::BI__builtin_neon_vrecpss_f32:
   case NEON::BI__builtin_neon_vrecpsd_f64:
-  case NEON::BI__builtin_neon_vrecpsh_f16:
+    cgm.errorNYI(expr->getSourceRange(),
+                 std::string("unimplemented AArch64 builtin call: ") +
+                     getContext().BuiltinInfo.getName(builtinID));
+    return mlir::Value{};
+  case NEON::BI__builtin_neon_vrecpsh_f16: {
+    auto halfTy = builder.getFp16Ty();
+    return emitNeonCall(cgm, builder, {halfTy, halfTy}, ops,
+                        "aarch64.neon.frecps", halfTy, loc);
+  }
   case NEON::BI__builtin_neon_vqshrun_n_v:
     cgm.errorNYI(expr->getSourceRange(),
                  std::string("unimplemented AArch64 builtin call: ") +
@@ -2906,24 +2914,72 @@ CIRGenFunction::emitAArch64BuiltinExpr(unsigned builtinID, const CallExpr *expr,
     return emitNeonCall(cgm, builder, {argTy, sInt32Ty}, ops, intrName, ty,
                         loc);
   }
-  case NEON::BI__builtin_neon_vrndah_f16:
+  case NEON::BI__builtin_neon_vrndah_f16: {
+    assert(!cir::MissingFeatures::emitConstrainedFPCall());
+    auto halfTy = builder.getFp16Ty();
+    return emitNeonCall(cgm, builder, {halfTy}, ops, "round", halfTy, loc);
+  }
   case NEON::BI__builtin_neon_vrnda_v:
   case NEON::BI__builtin_neon_vrndaq_v:
-  case NEON::BI__builtin_neon_vrndih_f16:
-  case NEON::BI__builtin_neon_vrndmh_f16:
+    cgm.errorNYI(expr->getSourceRange(),
+                 std::string("unimplemented AArch64 builtin call: ") +
+                     getContext().BuiltinInfo.getName(builtinID));
+    return mlir::Value{};
+  case NEON::BI__builtin_neon_vrndih_f16: {
+    assert(!cir::MissingFeatures::emitConstrainedFPCall());
+    auto halfTy = builder.getFp16Ty();
+    return emitNeonCall(cgm, builder, {halfTy}, ops, "nearbyint", halfTy, loc);
+  }
+  case NEON::BI__builtin_neon_vrndmh_f16: {
+    assert(!cir::MissingFeatures::emitConstrainedFPCall());
+    auto halfTy = builder.getFp16Ty();
+    return emitNeonCall(cgm, builder, {halfTy}, ops, "floor", halfTy, loc);
+  }
   case NEON::BI__builtin_neon_vrndm_v:
   case NEON::BI__builtin_neon_vrndmq_v:
-  case NEON::BI__builtin_neon_vrndnh_f16:
+    cgm.errorNYI(expr->getSourceRange(),
+                 std::string("unimplemented AArch64 builtin call: ") +
+                     getContext().BuiltinInfo.getName(builtinID));
+    return mlir::Value{};
+  case NEON::BI__builtin_neon_vrndnh_f16: {
+    assert(!cir::MissingFeatures::emitConstrainedFPCall());
+    auto halfTy = builder.getFp16Ty();
+    return emitNeonCall(cgm, builder, {halfTy}, ops, "roundeven", halfTy, loc);
+  }
   case NEON::BI__builtin_neon_vrndn_v:
   case NEON::BI__builtin_neon_vrndnq_v:
   case NEON::BI__builtin_neon_vrndns_f32:
-  case NEON::BI__builtin_neon_vrndph_f16:
+    cgm.errorNYI(expr->getSourceRange(),
+                 std::string("unimplemented AArch64 builtin call: ") +
+                     getContext().BuiltinInfo.getName(builtinID));
+    return mlir::Value{};
+  case NEON::BI__builtin_neon_vrndph_f16: {
+    assert(!cir::MissingFeatures::emitConstrainedFPCall());
+    auto halfTy = builder.getFp16Ty();
+    return emitNeonCall(cgm, builder, {halfTy}, ops, "ceil", halfTy, loc);
+  }
   case NEON::BI__builtin_neon_vrndp_v:
   case NEON::BI__builtin_neon_vrndpq_v:
-  case NEON::BI__builtin_neon_vrndxh_f16:
+    cgm.errorNYI(expr->getSourceRange(),
+                 std::string("unimplemented AArch64 builtin call: ") +
+                     getContext().BuiltinInfo.getName(builtinID));
+    return mlir::Value{};
+  case NEON::BI__builtin_neon_vrndxh_f16: {
+    assert(!cir::MissingFeatures::emitConstrainedFPCall());
+    auto halfTy = builder.getFp16Ty();
+    return emitNeonCall(cgm, builder, {halfTy}, ops, "rint", halfTy, loc);
+  }
   case NEON::BI__builtin_neon_vrndx_v:
   case NEON::BI__builtin_neon_vrndxq_v:
-  case NEON::BI__builtin_neon_vrndh_f16:
+    cgm.errorNYI(expr->getSourceRange(),
+                 std::string("unimplemented AArch64 builtin call: ") +
+                     getContext().BuiltinInfo.getName(builtinID));
+    return mlir::Value{};
+  case NEON::BI__builtin_neon_vrndh_f16: {
+    assert(!cir::MissingFeatures::emitConstrainedFPCall());
+    auto halfTy = builder.getFp16Ty();
+    return emitNeonCall(cgm, builder, {halfTy}, ops, "trunc", halfTy, loc);
+  }
   case NEON::BI__builtin_neon_vrnd32x_f32:
   case NEON::BI__builtin_neon_vrnd32xq_f32:
   case NEON::BI__builtin_neon_vrnd32x_f64:
