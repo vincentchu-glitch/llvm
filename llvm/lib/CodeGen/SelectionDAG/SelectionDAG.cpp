@@ -4531,7 +4531,18 @@ KnownBits SelectionDAG::computeKnownBits(SDValue Op, const APInt &DemandedElts,
     TLI->computeKnownBitsForFrameIndex(cast<FrameIndexSDNode>(Op)->getIndex(),
                                        Known, getMachineFunction());
     break;
+  case ISD::VECREDUCE_ADD: {
+    SDValue InputVector = Op.getOperand(0);
+    if (InputVector.getValueType().isScalableVector())
+      break;
 
+    unsigned NumElts = InputVector.getValueType().getVectorNumElements();
+    KnownBits KnownAcrossElts =
+        computeKnownBits(InputVector, APInt::getAllOnes(NumElts), Depth + 1);
+    Known = KnownAcrossElts.reduceAdd(NumElts);
+    Known = Known.zext(Op.getValueType().getScalarSizeInBits());
+    break;
+  }
   default:
     if (Opcode < ISD::BUILTIN_OP_END)
       break;
