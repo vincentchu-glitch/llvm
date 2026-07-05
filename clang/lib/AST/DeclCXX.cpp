@@ -2600,6 +2600,20 @@ CXXMethodDecl *CXXMethodDecl::getDevirtualizedMethod(const Expr *Base,
     }
   }
 
+  // We can devirtualize calls on an object accessed by an array subscript
+  // expression with a non-zero index. A pointer to the base of an array must
+  // point to an object of the array element type, so the dynamic type of the
+  // element can't be a derived class. A single object is considered to be an
+  // array of one element, so p[0] could still be a derived object, but p[N]
+  // for N != 0 cannot.
+  if (const auto *ASE = dyn_cast<ArraySubscriptExpr>(Base)) {
+    Expr::EvalResult Result;
+    if (ASE->getIdx()->EvaluateAsInt(Result, getASTContext())) {
+      if (Result.Val.getInt() != 0)
+        return DevirtualizedMethod;
+    }
+  }
+
   // We can't devirtualize the call.
   return nullptr;
 }
