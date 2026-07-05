@@ -73,6 +73,19 @@ public:
   }
 
   //===--------------------------------------------------------------------===//
+  // Block numbering
+  //===--------------------------------------------------------------------===//
+
+  /// One past the largest block number handed out in this region; block numbers
+  /// lie in [0, getMaxBlockNumber()). See Block::getNumber().
+  unsigned getMaxBlockNumber() const { return nextBlockNumber; }
+
+  /// The block-number epoch, part of the generic number-indexed graph contract
+  /// (LoopInfo, DominatorTree) for detecting stale numbering. MLIR never
+  /// renumbers blocks, so this is a fixed 0. See Block::getNumber().
+  unsigned getBlockNumberEpoch() const { return 0; }
+
+  //===--------------------------------------------------------------------===//
   // Argument Handling
   //===--------------------------------------------------------------------===//
 
@@ -343,6 +356,11 @@ private:
 
   /// This is the object we are part of.
   Operation *container = nullptr;
+
+  /// Next block number to hand out. See Block::getNumber().
+  unsigned nextBlockNumber = 0;
+
+  friend struct llvm::ilist_traits<Block>;
 };
 
 /// This class provides an abstraction over the different types of ranges over
