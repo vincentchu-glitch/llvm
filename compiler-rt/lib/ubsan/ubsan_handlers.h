@@ -135,6 +135,14 @@ struct InvalidValueData {
 /// \brief Handle a load of an invalid value for the type.
 RECOVERABLE(load_invalid_value, InvalidValueData *Data, ValueHandle Val)
 
+struct UninitReadData {
+  SourceLocation Loc;
+  const char *VarName;
+};
+
+/// \brief Handle a read of an uninitialized local variable.
+RECOVERABLE(uninitialized_read, UninitReadData *Data)
+
 /// Known implicit conversion check kinds.
 /// Keep in sync with the enum of the same name in CGExprScalar.cpp
 enum ImplicitConversionCheckKind : unsigned char {

@@ -29,6 +29,7 @@
 #include "clang/AST/MatrixUtils.h"
 #include "clang/AST/ParentMapContext.h"
 #include "clang/AST/RecordLayout.h"
+#include "clang/AST/RecursiveASTVisitor.h"
 #include "clang/AST/StmtVisitor.h"
 #include "clang/Basic/CodeGenOptions.h"
 #include "clang/Basic/DiagnosticTrap.h"
@@ -293,6 +294,53 @@ static bool CanElideOverflowCheck(ASTContext &Ctx, const BinOpInfo &Op) {
   return (2 * Ctx.getTypeSize(LHSTy)) < PromotedSize ||
          (2 * Ctx.getTypeSize(RHSTy)) < PromotedSize;
 }
+
+/// Walks a C function body once, collecting local scalar VarDecls that are
+/// never assigned and never have their address taken. These are candidates
+/// for the -fsanitize=uninitialized-read check (ISO C 6.3.2.1p2).
+/// Scoped to C only — C++ lambdas, captures, and aggregates are out of scope.
+class UninitLocalVarVisitor
+    : public RecursiveASTVisitor<UninitLocalVarVisitor> {
+  llvm::DenseMap<const VarDecl *, bool> &Candidates;
+
+public:
+  UninitLocalVarVisitor(llvm::DenseMap<const VarDecl *, bool> &Candidates)
+      : Candidates(Candidates) {}
+
+  bool VisitVarDecl(VarDecl *VD) {
+    if (VD->isLocalVarDecl() && !VD->isStaticLocal() && !VD->hasInit() &&
+        VD->getType()->isScalarType())
+      Candidates[VD] = true;
+    return true;
+  }
+
+  bool VisitBinaryOperator(BinaryOperator *BO) {
+    if (BO->isAssignmentOp())
+      if (auto *DRE = dyn_cast<DeclRefExpr>(BO->getLHS()->IgnoreParens()))
+        if (auto *VD = dyn_cast<VarDecl>(DRE->getDecl()))
+          Candidates.erase(VD);
+    return true;
+  }
+
+  bool VisitUnaryOperator(UnaryOperator *UO) {
+    if (UO->getOpcode() == UO_AddrOf)
+      if (auto *DRE = dyn_cast<DeclRefExpr>(UO->getSubExpr()->IgnoreParens()))
+        if (auto *VD = dyn_cast<VarDecl>(DRE->getDecl()))
+          Candidates.erase(VD);
+    return true;
+  }
+
+  bool VisitGCCAsmStmt(GCCAsmStmt *AS) {
+    // Output operands ("=r", "+r" etc.) initialize the variable:
+    // treat them the same as an assignment.
+    for (unsigned i = 0; i < AS->getNumOutputs(); ++i)
+      if (auto *DRE = dyn_cast<DeclRefExpr>(
+              AS->getOutputExpr(i)->IgnoreParenImpCasts()))
+        if (auto *VD = dyn_cast<VarDecl>(DRE->getDecl()))
+          Candidates.erase(VD);
+    return true;
+  }
+};
 
 class ScalarExprEmitter
   : public StmtVisitor<ScalarExprEmitter, Value*> {
@@ -608,6 +656,33 @@ public:
   Value *VisitDeclRefExpr(DeclRefExpr *E) {
     if (CodeGenFunction::ConstantEmission Constant = CGF.tryEmitAsConstant(E))
       return CGF.emitScalarConstant(Constant, E);
+
+    if (CGF.SanOpts.has(SanitizerKind::UninitializedRead) &&
+        !CGF.getLangOpts().CPlusPlus) {
+      if (auto *VD = dyn_cast<VarDecl>(E->getDecl())) {
+        if (!CGF.UninitReadAnalysisDone) {
+          if (auto *FD = dyn_cast<FunctionDecl>(CGF.CurFuncDecl))
+            if (const Stmt *Body = FD->getBody())
+              UninitLocalVarVisitor(CGF.UninitReadCandidates)
+                  .TraverseStmt(const_cast<Stmt *>(Body));
+          CGF.UninitReadAnalysisDone = true;
+        }
+        if (CGF.UninitReadCandidates.count(VD)) {
+          auto CheckOrdinal = SanitizerKind::SO_UninitializedRead;
+          auto CheckHandler = SanitizerHandler::UninitializedRead;
+          SanitizerDebugLocation SanScope(&CGF, {CheckOrdinal}, CheckHandler);
+          CGF.EmitCheck({std::make_pair(
+                            static_cast<llvm::Value *>(CGF.Builder.getFalse()),
+                            CheckOrdinal)},
+                        CheckHandler,
+                        {CGF.EmitCheckSourceLocation(E->getLocation()),
+                         llvm::cast<llvm::Constant>(
+                             CGF.Builder.CreateGlobalString(VD->getName()))},
+                        {});
+        }
+      }
+    }
+
     return EmitLoadOfLValue(E);
   }
 

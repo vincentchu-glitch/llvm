@@ -37,6 +37,8 @@
                   "Invalid Objective-C cast")                                  \
   SANITIZER_CHECK(LoadInvalidValue, load_invalid_value, 0,                     \
                   "Loaded an invalid or uninitialized value for the type")     \
+  SANITIZER_CHECK(UninitializedRead, uninitialized_read, 0,                    \
+                  "Read of an uninitialized local variable")                   \
   SANITIZER_CHECK(MissingReturn, missing_return, 0,                            \
                   "Execution reached the end of a value-returning function "   \
                   "without returning a value")                                 \

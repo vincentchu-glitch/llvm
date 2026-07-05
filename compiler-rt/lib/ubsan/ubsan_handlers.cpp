@@ -573,6 +573,26 @@ void __ubsan::__ubsan_handle_load_invalid_value_abort(InvalidValueData *Data,
   Die();
 }
 
+static void handleUninitRead(UninitReadData *Data, ReportOptions Opts) {
+  SourceLocation Loc = Data->Loc.acquire();
+  ErrorType ET = ErrorType::UninitializedRead;
+  if (ignoreReport(Loc, Opts, ET))
+    return;
+  ScopedReport R(Opts, Loc, ET);
+  Diag(Loc, DL_Error, ET, "read of uninitialized local variable %0")
+      << Data->VarName;
+}
+
+void __ubsan::__ubsan_handle_uninitialized_read(UninitReadData *Data) {
+  GET_REPORT_OPTIONS(false);
+  handleUninitRead(Data, Opts);
+}
+void __ubsan::__ubsan_handle_uninitialized_read_abort(UninitReadData *Data) {
+  GET_REPORT_OPTIONS(true);
+  handleUninitRead(Data, Opts);
+  Die();
+}
+
 static void handleImplicitConversion(ImplicitConversionData *Data,
                                      ReportOptions Opts, ValueHandle Src,
                                      ValueHandle Dst) {
