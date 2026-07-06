@@ -134,6 +134,7 @@ void SPARCV9::scanSectionImpl(InputSectionBase &sec, Relocs<RelTy> rels) {
 
     // GOT relocations:
     case R_SPARC_GOT10:
+    case R_SPARC_GOT13:
     case R_SPARC_GOT22:
       expr = R_GOT_OFF;
       break;
@@ -208,6 +209,7 @@ void SPARCV9::relocate(uint8_t *loc, const Relocation &rel,
     write32be(loc, (read32be(loc) & ~0x003fffff) | (val & 0x003fffff));
     break;
   case R_SPARC_13:
+  case R_SPARC_GOT13:
     // V-simm13
     checkIntUInt(ctx, loc, val, 13, rel);
     write32be(loc, (read32be(loc) & ~0x00001fff) | (val & 0x00001fff));
