@@ -139,7 +139,7 @@ CodeGenFunction::EmitPointerAuthInfo(const PointerAuthSchema &Schema,
   assert(
       (ExtraDiscKind == PointerAuthSchema::Discrimination::None ||
        ExtraDiscriminator) &&
-      "extra discrimination is requested but no discriminator gets provided");
+      "extra discrimination is requested but no discriminator provided");
 
   llvm::Value *Discriminator = ExtraDiscriminator;
   if (Schema.isAddressDiscriminated()) {

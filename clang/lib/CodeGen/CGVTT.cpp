@@ -92,24 +92,20 @@ CodeGenVTables::EmitVTTDefinition(llvm::GlobalVariable *VTT,
 
      if (const auto &Schema =
              CGM.getCodeGenOpts().PointerAuth.CXXVTTVTablePointers) {
-       llvm::Constant *AddressDesc =
-           Schema.isAddressDiscriminated()
-               ? llvm::ConstantExpr::getGetElementPtr(
-                     VTT->getType(), VTT,
-                     llvm::ConstantInt::get(CGM.Int32Ty, Idx))
-               : nullptr;
+       llvm::Constant *Address = nullptr;
+       if (Schema.isAddressDiscriminated())
+         Address = llvm::ConstantExpr::getGetElementPtr(
+             VTT->getType(), VTT, llvm::ConstantInt::get(CGM.Int32Ty, Idx));
+       llvm::ConstantInt *TypeDesc = nullptr;
        if (Schema.getOtherDiscrimination() ==
-           PointerAuthSchema::Discrimination::Type) {
-         auto *TypeDesc = llvm::ConstantInt::get(
+           PointerAuthSchema::Discrimination::Type)
+         TypeDesc = llvm::ConstantInt::get(
              CGM.IntPtrTy,
              CGM.getContext().getPointerAuthVTablePointerDiscriminator(
                  VTTVT.getBase()));
-         Init = CGM.getConstantSignedPointer(Init, Schema.getKey(), AddressDesc,
-                                             TypeDesc);
-       } else {
-         Init = CGM.getConstantSignedPointer(Init, Schema, AddressDesc,
-                                             GlobalDecl(), QualType());
-       }
+
+       Init = CGM.getConstantSignedPointer(Init, Schema.getKey(), Address,
+                                           TypeDesc);
      }
      VTTComponents.push_back(Init);
   }

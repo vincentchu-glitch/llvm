@@ -2223,18 +2223,16 @@ llvm::Value *ItaniumCXXABI::getVTableAddressPointInStructorWithVTT(
                                     CGF.getPointerAlign());
 
   if (auto &Schema = CGM.getCodeGenOpts().PointerAuth.CXXVTTVTablePointers) {
-    CGPointerAuthInfo PointerAuth;
+    llvm::ConstantInt *TypeDesc = nullptr;
     if (Schema.getOtherDiscrimination() ==
-        PointerAuthSchema::Discrimination::Type) {
-      auto *TypeDesc = llvm::ConstantInt::get(
+        PointerAuthSchema::Discrimination::Type)
+      TypeDesc = llvm::ConstantInt::get(
           CGM.IntPtrTy,
           CGM.getContext().getPointerAuthVTablePointerDiscriminator(
               VTableClass));
-      PointerAuth = CGF.EmitPointerAuthInfo(Schema, VTT, TypeDesc);
-    } else {
-      PointerAuth =
-          CGF.EmitPointerAuthInfo(Schema, VTT, GlobalDecl(), QualType());
-    }
+
+    CGPointerAuthInfo PointerAuth =
+        CGF.EmitPointerAuthInfo(Schema, VTT, TypeDesc);
     AP = CGF.EmitPointerAuthAuth(PointerAuth, AP);
   }
   return AP;
