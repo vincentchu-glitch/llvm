@@ -59,3 +59,47 @@ define i32 @udiv_by_3(i32 %x) nounwind {
   %div = udiv i32 %x, 3
   ret i32 %div
 }
+
+; Even divisors with 33-bit magic. On AArch64 these use umulh (i32->i64
+; zero-extension is free).
+define i32 @udiv_by_14(i32 %x) nounwind {
+; CHECK-LABEL: udiv_by_14:
+; CHECK:       // %bb.0:
+; CHECK-NEXT:    mov x8, #1342177280 // =0x50000000
+; CHECK-NEXT:    mov w9, w0
+; CHECK-NEXT:    movk x8, #9362, lsl #32
+; CHECK-NEXT:    movk x8, #4681, lsl #48
+; CHECK-NEXT:    umulh x0, x9, x8
+; CHECK-NEXT:    // kill: def $w0 killed $w0 killed $x0
+; CHECK-NEXT:    ret
+  %div = udiv i32 %x, 14
+  ret i32 %div
+}
+
+define i32 @udiv_by_38(i32 %x) nounwind {
+; CHECK-LABEL: udiv_by_38:
+; CHECK:       // %bb.0:
+; CHECK-NEXT:    mov x8, #738197504 // =0x2c000000
+; CHECK-NEXT:    mov w9, w0
+; CHECK-NEXT:    movk x8, #41391, lsl #32
+; CHECK-NEXT:    movk x8, #1724, lsl #48
+; CHECK-NEXT:    umulh x0, x9, x8
+; CHECK-NEXT:    // kill: def $w0 killed $w0 killed $x0
+; CHECK-NEXT:    ret
+  %div = udiv i32 %x, 38
+  ret i32 %div
+}
+
+define i32 @udiv_by_214(i32 %x) nounwind {
+; CHECK-LABEL: udiv_by_214:
+; CHECK:       // %bb.0:
+; CHECK-NEXT:    mov x8, #2734686208 // =0xa3000000
+; CHECK-NEXT:    mov w9, w0
+; CHECK-NEXT:    movk x8, #15924, lsl #32
+; CHECK-NEXT:    movk x8, #306, lsl #48
+; CHECK-NEXT:    umulh x0, x9, x8
+; CHECK-NEXT:    // kill: def $w0 killed $w0 killed $x0
+; CHECK-NEXT:    ret
+  %div = udiv i32 %x, 214
+  ret i32 %div
+}
