@@ -385,30 +385,22 @@ define i1 @bcmp45(ptr %a, ptr %b) {
 define i1 @bcmp64(ptr %a, ptr %b) {
 ; CHECK-LABEL: bcmp64:
 ; CHECK:       // %bb.0:
-; CHECK-NEXT:    ldp x8, x9, [x0]
-; CHECK-NEXT:    ldp x10, x11, [x1]
-; CHECK-NEXT:    ldp x12, x13, [x0, #16]
-; CHECK-NEXT:    ldp x14, x15, [x1, #16]
-; CHECK-NEXT:    eor x8, x8, x10
-; CHECK-NEXT:    eor x9, x9, x11
-; CHECK-NEXT:    ldp x17, x18, [x0, #48]
-; CHECK-NEXT:    orr x8, x8, x9
-; CHECK-NEXT:    eor x10, x12, x14
-; CHECK-NEXT:    ldp x11, x12, [x0, #32]
-; CHECK-NEXT:    ldp x14, x16, [x1, #32]
-; CHECK-NEXT:    eor x13, x13, x15
-; CHECK-NEXT:    ldp x0, x1, [x1, #48]
-; CHECK-NEXT:    orr x9, x10, x13
-; CHECK-NEXT:    orr x8, x8, x9
-; CHECK-NEXT:    eor x11, x11, x14
-; CHECK-NEXT:    eor x12, x12, x16
-; CHECK-NEXT:    eor x14, x17, x0
-; CHECK-NEXT:    eor x15, x18, x1
-; CHECK-NEXT:    orr x10, x11, x12
-; CHECK-NEXT:    orr x11, x14, x15
-; CHECK-NEXT:    orr x9, x10, x11
-; CHECK-NEXT:    orr x8, x8, x9
-; CHECK-NEXT:    cmp x8, #0
+; CHECK-NEXT:    ldp x8, x11, [x1]
+; CHECK-NEXT:    ldp x9, x10, [x0]
+; CHECK-NEXT:    ldp x12, x13, [x1, #16]
+; CHECK-NEXT:    cmp x9, x8
+; CHECK-NEXT:    ldp x8, x9, [x0, #16]
+; CHECK-NEXT:    ccmp x10, x11, #0, eq
+; CHECK-NEXT:    ccmp x8, x12, #0, eq
+; CHECK-NEXT:    ldp x8, x11, [x0, #32]
+; CHECK-NEXT:    ldp x10, x12, [x1, #32]
+; CHECK-NEXT:    ccmp x9, x13, #0, eq
+; CHECK-NEXT:    ldp x9, x13, [x1, #48]
+; CHECK-NEXT:    ccmp x8, x10, #0, eq
+; CHECK-NEXT:    ldp x8, x10, [x0, #48]
+; CHECK-NEXT:    ccmp x11, x12, #0, eq
+; CHECK-NEXT:    ccmp x8, x9, #0, eq
+; CHECK-NEXT:    ccmp x10, x13, #0, eq
 ; CHECK-NEXT:    cset w0, eq
 ; CHECK-NEXT:    ret
   %cr = call i32 @bcmp(ptr %a, ptr %b, i64 64)
