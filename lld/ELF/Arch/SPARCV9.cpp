@@ -100,6 +100,9 @@ void SPARCV9::scanSectionImpl(InputSectionBase &sec, Relocs<RelTy> rels) {
     case R_SPARC_TLS_GD_ADD:
     case R_SPARC_TLS_LDM_ADD:
     case R_SPARC_TLS_LDO_ADD:
+    case R_SPARC_TLS_IE_LD:
+    case R_SPARC_TLS_IE_LDX:
+    case R_SPARC_TLS_IE_ADD:
       continue;
 
     // Absolute relocations:
@@ -175,6 +178,11 @@ void SPARCV9::scanSectionImpl(InputSectionBase &sec, Relocs<RelTy> rels) {
     case R_SPARC_TLS_LDO_LOX10:
       expr = R_DTPREL;
       break;
+    case R_SPARC_TLS_IE_HI22:
+    case R_SPARC_TLS_IE_LO10:
+      sym.setFlags(NEEDS_TLSIE);
+      sec.addReloc({R_GOT, type, offset, addend, &sym});
+      continue;
 
     default:
       Err(ctx) << getErrorLoc(ctx, sec.content().data() + offset)
@@ -250,6 +258,7 @@ void SPARCV9::relocate(uint8_t *loc, const Relocation &rel,
   case R_SPARC_TLS_GD_HI22:
   case R_SPARC_TLS_LDM_HI22:
   case R_SPARC_TLS_LDO_HIX22:
+  case R_SPARC_TLS_IE_HI22:
     // T-imm22
     write32be(loc, (read32be(loc) & ~0x003fffff) | ((val >> 10) & 0x003fffff));
     break;
@@ -278,6 +287,7 @@ void SPARCV9::relocate(uint8_t *loc, const Relocation &rel,
   case R_SPARC_PC10:
   case R_SPARC_TLS_GD_LO10:
   case R_SPARC_TLS_LDM_LO10:
+  case R_SPARC_TLS_IE_LO10:
     // T-simm10
     write32be(loc, (read32be(loc) & ~0x000003ff) | (val & 0x000003ff));
     break;
@@ -320,6 +330,9 @@ void SPARCV9::relocate(uint8_t *loc, const Relocation &rel,
   case R_SPARC_TLS_GD_ADD:
   case R_SPARC_TLS_LDM_ADD:
   case R_SPARC_TLS_LDO_ADD:
+  case R_SPARC_TLS_IE_LD:
+  case R_SPARC_TLS_IE_LDX:
+  case R_SPARC_TLS_IE_ADD:
     break;
   case R_SPARC_TLS_LE_HIX22:
     // T-imm22
