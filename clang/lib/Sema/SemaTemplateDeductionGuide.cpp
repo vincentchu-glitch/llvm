@@ -836,9 +836,29 @@ private:
       NewTSI =
           SemaRef.CheckPackExpansion(NewTSI, PackTL.getEllipsisLoc(),
                                      PackTL.getTypePtr()->getNumExpansions());
-    } else
+    } else {
+      // When transforming outer patterns, InjectedClassNameType may not be
+      // substituted by SubstType because TreeTransform does not always
+      // reach TransformTagType for nested InjectedClassNameType. Expand it
+      // to TemplateSpecializationType first so substitution can proceed.
+      if (TransformingOuterPatterns) {
+        QualType OldType = OldTSI->getType().getNonReferenceType();
+        if (const auto *ICNT = dyn_cast<InjectedClassNameType>(OldType)) {
+          QualType Expanded =
+              ICNT->getDecl()->getCanonicalTemplateSpecializationType(
+                  SemaRef.Context);
+          // Rebuild the type with the expanded form
+          if (OldTSI->getType()->isLValueReferenceType())
+            Expanded = SemaRef.Context.getLValueReferenceType(Expanded);
+          else if (OldTSI->getType()->isRValueReferenceType())
+            Expanded = SemaRef.Context.getRValueReferenceType(Expanded);
+          OldTSI = SemaRef.Context.getTrivialTypeSourceInfo(
+              Expanded, OldParam->getLocation());
+        }
+      }
       NewTSI = SemaRef.SubstType(OldTSI, Args, OldParam->getLocation(),
                                  OldParam->getDeclName());
+    }
     if (!NewTSI)
       return nullptr;
 
