@@ -380,12 +380,8 @@ define i1 @bcmp45(ptr %a, ptr %b) {
   ret i1 %r
 }
 
-; Although the large cmp chain may be not profitable on high end CPU, we
-; believe it is better on most cpus, so perform the transform now.
-; 8 xor + 7 or + 1 cmp only need 6 cycles on a 4 width ALU port machine
-;   2 cycle for xor
-;   3 cycle for or
-;   1 cycle for cmp
+; Avoid turning large xor/or reductions into long CCMP chains. The CCMP form
+; saves instructions but serializes the whole chain through NZCV.
 define i1 @bcmp64(ptr %a, ptr %b) {
 ; CHECK-LABEL: bcmp64:
 ; CHECK:       // %bb.0:
