@@ -3264,6 +3264,34 @@ def CIR_GetGlobalOp : CIR_Op<"get_global", [
 }
 
 //===----------------------------------------------------------------------===//
+// RecordAnnotationOp
+//===----------------------------------------------------------------------===//
+
+def CIR_RecordAnnotationOp : CIR_Op<"record_annotation"> {
+  let summary = "Declares the source-level annotations on a record type";
+  let description = [{
+    The `cir.record_annotation` operation records the
+    `__attribute__((annotate(...)))` attributes attached to a
+    `clang::RecordDecl` (struct/class/union). It is emitted once per annotated
+    record, since `cir::RecordType` is uniqued by name/body and does not carry
+    an op-level attribute slot the way `cir.global`/`cir.func` do.
+
+    `name` matches the record type's own `getName()`. `annotations` uses the
+    same `#cir.annotation` encoding as `cir.global`/`cir.func`.
+
+    Example:
+
+    ```
+    cir.record_annotation "Tagged" [#cir.annotation<"type_ann">]
+    ```
+  }];
+
+  let arguments = (ins StrAttr:$name, CIR_AnnotationArrayAttr:$annotations);
+
+  let assemblyFormat = "$name $annotations attr-dict";
+}
+
+//===----------------------------------------------------------------------===//
 // VTableAddrPointOp
 //===----------------------------------------------------------------------===//
 

@@ -3930,6 +3930,15 @@ mlir::LogicalResult CIRToLLVMBrOpLowering::matchAndRewrite(
   return mlir::LogicalResult::success();
 }
 
+mlir::LogicalResult CIRToLLVMRecordAnnotationOpLowering::matchAndRewrite(
+    cir::RecordAnnotationOp op, OpAdaptor adaptor,
+    mlir::ConversionPatternRewriter &rewriter) const {
+  // Record annotations carry source-level metadata that has no LLVM IR
+  // representation. Drop the op when lowering to LLVM.
+  rewriter.eraseOp(op);
+  return mlir::LogicalResult::success();
+}
+
 mlir::LogicalResult CIRToLLVMGetMemberOpLowering::matchAndRewrite(
     cir::GetMemberOp op, OpAdaptor adaptor,
     mlir::ConversionPatternRewriter &rewriter) const {

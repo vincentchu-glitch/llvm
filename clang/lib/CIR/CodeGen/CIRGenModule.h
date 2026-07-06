@@ -933,6 +933,11 @@ public:
   /// Add global annotations for a global value (GlobalOp or FuncOp).
   void addGlobalAnnotations(const clang::ValueDecl *d, mlir::Operation *gv);
 
+  /// Emit a `cir.record_annotation` op for a record declaration carrying
+  /// `__attribute__((annotate(...)))`. The op is keyed by \p ty's name so it
+  /// correlates with the record's `!cir.struct`/`!cir.union` type in the IR.
+  void emitRecordAnnotations(const clang::RecordDecl *rd, cir::RecordType ty);
+
 private:
   /// Search \p currentClass and its non-virtual base subobjects for \p field,
   /// appending CIR field indices along the path from \p currentClass.

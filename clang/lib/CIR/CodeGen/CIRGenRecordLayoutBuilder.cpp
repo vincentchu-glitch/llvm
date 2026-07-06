@@ -734,7 +734,7 @@ CIRGenTypes::computeRecordLayout(const RecordDecl *rd, cir::RecordType *ty) {
   // Fill in the record *after* computing the base type.  Filling in the body
   // signifies that the type is no longer opaque and record layout is complete,
   // but we may need to recursively layout rd while laying D out as a base type.
-  assert(!cir::MissingFeatures::astRecordDeclAttr());
+  cgm.emitRecordAnnotations(rd, *ty);
   ty->complete(lowering.fieldTypes, lowering.packed, lowering.padded,
                lowering.unionPadding);
 

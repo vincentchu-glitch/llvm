@@ -33,6 +33,15 @@ struct __attribute__((annotate("type_ann"))) Tagged {
   static int sget() { return 7; }
 };
 
+// The annotate attribute on the record declaration itself is preserved as a
+// module-scope cir.record_annotation op. This has no classic-CodeGen or
+// LLVM-IR equivalent (LLVM IR cannot annotate a type), so it is deliberately
+// only checked on the CIR output. Like the globals, record_annotation ops are
+// emitted before any function, so these DAG checks live with the global block
+// above (the Box<int> case is defined near the bottom of the file).
+// CIR-DAG: cir.record_annotation "Tagged" [#cir.annotation<"type_ann">]
+// CIR-DAG: cir.record_annotation "Box<int>" [#cir.annotation<"tpl_ann">]
+
 // CIR: cir.func {{.*}} @{{.*Tagged.*get.*}}({{.*}}) {{.*}}[#cir.annotation<"method_ann">]
 // CIR: cir.func {{.*}} @{{.*Tagged.*sget.*}}() {{.*}}[#cir.annotation<"static_method_ann">]
 
@@ -58,3 +67,12 @@ namespace ns {
 __attribute__((annotate("ns_global_ann")))
 int g = 5;
 }
+
+// Class templates propagate the inheritable annotate attribute onto each instantiation,
+// so the annotation is preserved per specialization.
+// The corresponding CIR-DAG check lives in the global block near the top,
+// since record_annotation ops are emitted before any function.
+template <typename T> struct __attribute__((annotate("tpl_ann"))) Box {
+  T v;
+};
+Box<int> boxInstance;

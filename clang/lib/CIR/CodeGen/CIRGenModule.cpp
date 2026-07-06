@@ -4172,6 +4172,31 @@ void CIRGenModule::addGlobalAnnotations(const ValueDecl *d,
     func.setAnnotationsAttr(builder.getArrayAttr(annotations));
 }
 
+void CIRGenModule::emitRecordAnnotations(const RecordDecl *rd,
+                                         cir::RecordType ty) {
+  if (!rd->hasAttr<AnnotateAttr>())
+    return;
+  // Anonymous records have no type name to correlate the annotations with so
+  // there is nothing meaningful to emit.
+  mlir::StringAttr name = ty.getName();
+  if (!name)
+    return;
+
+  llvm::SmallVector<mlir::Attribute> annotations;
+  for (const auto *i : rd->specific_attrs<AnnotateAttr>())
+    annotations.push_back(emitAnnotateAttr(i));
+
+  // Record layout can be computed while emitting a function.
+  mlir::OpBuilder::InsertionGuard guard(builder);
+  if (lastGlobalOp)
+    builder.setInsertionPointAfter(lastGlobalOp);
+  else
+    builder.setInsertionPointToStart(getModule().getBody());
+  lastGlobalOp =
+      cir::RecordAnnotationOp::create(builder, getLoc(rd->getLocation()), name,
+                                      builder.getArrayAttr(annotations));
+}
+
 void CIRGenModule::emitGlobalAnnotations() {
   for (const auto &[mangledName, vd] : deferredAnnotations) {
     mlir::Operation *gv = getGlobalValue(mangledName);
