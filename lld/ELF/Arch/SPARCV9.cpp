@@ -98,6 +98,8 @@ void SPARCV9::scanSectionImpl(InputSectionBase &sec, Relocs<RelTy> rels) {
     switch (type) {
     case R_SPARC_NONE:
     case R_SPARC_TLS_GD_ADD:
+    case R_SPARC_TLS_LDM_ADD:
+    case R_SPARC_TLS_LDO_ADD:
       continue;
 
     // Absolute relocations:
@@ -127,6 +129,7 @@ void SPARCV9::scanSectionImpl(InputSectionBase &sec, Relocs<RelTy> rels) {
       rs.processR_PLT_PC(type, offset, addend, sym);
       continue;
     case R_SPARC_TLS_GD_CALL:
+    case R_SPARC_TLS_LDM_CALL:
       sec.addReloc({R_PLT_PC, type, offset, addend, &sym});
       continue;
 
@@ -163,6 +166,15 @@ void SPARCV9::scanSectionImpl(InputSectionBase &sec, Relocs<RelTy> rels) {
       sym.setFlags(NEEDS_TLSGD);
       sec.addReloc({R_TLSGD_GOT, type, offset, addend, &sym});
       continue;
+    case R_SPARC_TLS_LDM_HI22:
+    case R_SPARC_TLS_LDM_LO10:
+      ctx.needsTlsLd.store(true, std::memory_order_relaxed);
+      sec.addReloc({R_TLSLD_GOT, type, offset, addend, &sym});
+      continue;
+    case R_SPARC_TLS_LDO_HIX22:
+    case R_SPARC_TLS_LDO_LOX10:
+      expr = R_DTPREL;
+      break;
 
     default:
       Err(ctx) << getErrorLoc(ctx, sec.content().data() + offset)
@@ -202,6 +214,7 @@ void SPARCV9::relocate(uint8_t *loc, const Relocation &rel,
   case R_SPARC_WDISP30:
   case R_SPARC_WPLT30:
   case R_SPARC_TLS_GD_CALL:
+  case R_SPARC_TLS_LDM_CALL:
     // V-disp30
     checkIntUInt(ctx, loc, val, 32, rel);
     write32be(loc, (read32be(loc) & ~0x3fffffff) | ((val >> 2) & 0x3fffffff));
@@ -235,6 +248,8 @@ void SPARCV9::relocate(uint8_t *loc, const Relocation &rel,
   case R_SPARC_GOT22:
   case R_SPARC_LM22:
   case R_SPARC_TLS_GD_HI22:
+  case R_SPARC_TLS_LDM_HI22:
+  case R_SPARC_TLS_LDO_HIX22:
     // T-imm22
     write32be(loc, (read32be(loc) & ~0x003fffff) | ((val >> 10) & 0x003fffff));
     break;
@@ -262,6 +277,7 @@ void SPARCV9::relocate(uint8_t *loc, const Relocation &rel,
   case R_SPARC_GOT10:
   case R_SPARC_PC10:
   case R_SPARC_TLS_GD_LO10:
+  case R_SPARC_TLS_LDM_LO10:
     // T-simm10
     write32be(loc, (read32be(loc) & ~0x000003ff) | (val & 0x000003ff));
     break;
@@ -302,6 +318,8 @@ void SPARCV9::relocate(uint8_t *loc, const Relocation &rel,
     write32be(loc, (read32be(loc) & ~0x00000fff) | (val & 0x00000fff));
     break;
   case R_SPARC_TLS_GD_ADD:
+  case R_SPARC_TLS_LDM_ADD:
+  case R_SPARC_TLS_LDO_ADD:
     break;
   case R_SPARC_TLS_LE_HIX22:
     // T-imm22
@@ -312,12 +330,18 @@ void SPARCV9::relocate(uint8_t *loc, const Relocation &rel,
     // T-simm13
     write32be(loc, (read32be(loc) & ~0x00001fff) | (val & 0x000003ff) | 0x1C00);
     break;
+  case R_SPARC_TLS_LDO_LOX10:
+    // T-simm13
+    write32be(loc, (read32be(loc) & ~0x00001fff) | (val & 0x000003ff));
+    break;
   default:
     llvm_unreachable("unknown relocation");
   }
 }
 
-static bool isTlsCall(RelType type) { return type == R_SPARC_TLS_GD_CALL; }
+static bool isTlsCall(RelType type) {
+  return type == R_SPARC_TLS_GD_CALL || type == R_SPARC_TLS_LDM_CALL;
+}
 
 void SPARCV9::finalizeRelocScan() {
   Symbol *tga = nullptr;
