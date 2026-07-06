@@ -139,3 +139,103 @@ define i32 @udiv_by_3(i32 %x) nounwind {
   %div = udiv i32 %x, 3
   ret i32 %div
 }
+
+; Even divisors with 33-bit magic. On 64-bit targets these use the widened
+; high-multiply path (i32->i64 zero-extension is free here).
+define i32 @udiv_by_14(i32 %x) nounwind {
+; X64-LABEL: udiv_by_14:
+; X64:       # %bb.0:
+; X64-NEXT:    # kill: def $edi killed $edi def $rdi
+; X64-NEXT:    shrl %edi
+; X64-NEXT:    movl $2454267027, %eax # imm = 0x92492493
+; X64-NEXT:    imulq %rdi, %rax
+; X64-NEXT:    shrq $34, %rax
+; X64-NEXT:    # kill: def $eax killed $eax killed $rax
+; X64-NEXT:    retq
+;
+; X64-BMI2-LABEL: udiv_by_14:
+; X64-BMI2:       # %bb.0:
+; X64-BMI2-NEXT:    # kill: def $edi killed $edi def $rdi
+; X64-BMI2-NEXT:    shrl %edi
+; X64-BMI2-NEXT:    movl $2454267027, %eax # imm = 0x92492493
+; X64-BMI2-NEXT:    imulq %rdi, %rax
+; X64-BMI2-NEXT:    shrq $34, %rax
+; X64-BMI2-NEXT:    # kill: def $eax killed $eax killed $rax
+; X64-BMI2-NEXT:    retq
+;
+; X86-LABEL: udiv_by_14:
+; X86:       # %bb.0:
+; X86-NEXT:    movl {{[0-9]+}}(%esp), %eax
+; X86-NEXT:    shrl %eax
+; X86-NEXT:    movl ${{-?[0-9]+}}, %ecx # imm = 0x92492493
+; X86-NEXT:    mull %ecx
+; X86-NEXT:    movl %edx, %eax
+; X86-NEXT:    shrl $2, %eax
+; X86-NEXT:    retl
+  %div = udiv i32 %x, 14
+  ret i32 %div
+}
+
+define i32 @udiv_by_38(i32 %x) nounwind {
+; X64-LABEL: udiv_by_38:
+; X64:       # %bb.0:
+; X64-NEXT:    # kill: def $edi killed $edi def $rdi
+; X64-NEXT:    shrl %edi
+; X64-NEXT:    imulq $1808407283, %rdi, %rax # imm = 0x6BCA1AF3
+; X64-NEXT:    shrq $35, %rax
+; X64-NEXT:    # kill: def $eax killed $eax killed $rax
+; X64-NEXT:    retq
+;
+; X64-BMI2-LABEL: udiv_by_38:
+; X64-BMI2:       # %bb.0:
+; X64-BMI2-NEXT:    # kill: def $edi killed $edi def $rdi
+; X64-BMI2-NEXT:    shrl %edi
+; X64-BMI2-NEXT:    imulq $1808407283, %rdi, %rax # imm = 0x6BCA1AF3
+; X64-BMI2-NEXT:    shrq $35, %rax
+; X64-BMI2-NEXT:    # kill: def $eax killed $eax killed $rax
+; X64-BMI2-NEXT:    retq
+;
+; X86-LABEL: udiv_by_38:
+; X86:       # %bb.0:
+; X86-NEXT:    movl {{[0-9]+}}(%esp), %eax
+; X86-NEXT:    shrl %eax
+; X86-NEXT:    movl $1808407283, %ecx # imm = 0x6BCA1AF3
+; X86-NEXT:    mull %ecx
+; X86-NEXT:    movl %edx, %eax
+; X86-NEXT:    shrl $3, %eax
+; X86-NEXT:    retl
+  %div = udiv i32 %x, 38
+  ret i32 %div
+}
+
+define i32 @udiv_by_214(i32 %x) nounwind {
+; X64-LABEL: udiv_by_214:
+; X64:       # %bb.0:
+; X64-NEXT:    # kill: def $edi killed $edi def $rdi
+; X64-NEXT:    shrl %edi
+; X64-NEXT:    imulq $1284476201, %rdi, %rax # imm = 0x4C8F8D29
+; X64-NEXT:    shrq $37, %rax
+; X64-NEXT:    # kill: def $eax killed $eax killed $rax
+; X64-NEXT:    retq
+;
+; X64-BMI2-LABEL: udiv_by_214:
+; X64-BMI2:       # %bb.0:
+; X64-BMI2-NEXT:    # kill: def $edi killed $edi def $rdi
+; X64-BMI2-NEXT:    shrl %edi
+; X64-BMI2-NEXT:    imulq $1284476201, %rdi, %rax # imm = 0x4C8F8D29
+; X64-BMI2-NEXT:    shrq $37, %rax
+; X64-BMI2-NEXT:    # kill: def $eax killed $eax killed $rax
+; X64-BMI2-NEXT:    retq
+;
+; X86-LABEL: udiv_by_214:
+; X86:       # %bb.0:
+; X86-NEXT:    movl {{[0-9]+}}(%esp), %eax
+; X86-NEXT:    shrl %eax
+; X86-NEXT:    movl $1284476201, %ecx # imm = 0x4C8F8D29
+; X86-NEXT:    mull %ecx
+; X86-NEXT:    movl %edx, %eax
+; X86-NEXT:    shrl $5, %eax
+; X86-NEXT:    retl
+  %div = udiv i32 %x, 214
+  ret i32 %div
+}
